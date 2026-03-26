@@ -1,0 +1,14 @@
+[Unit]
+Description=Bind mount local cgroup.conf over global config
+After=uufs-granite-sys.mount
+Requires=uufs-granite-sys.mount
+Before=slurmd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount --bind /etc/slurm/cgroup.conf /uufs/granite/sys/var/slurm/etc/cgroup.conf
+ExecStop=/usr/bin/umount -l /uufs/granite/sys/var/slurm/etc/cgroup.conf
+
+[Install]
+WantedBy=multi-user.target

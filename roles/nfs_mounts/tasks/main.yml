@@ -1,0 +1,46 @@
+---
+- name: Ensure mount point directories exist
+  ansible.builtin.file:
+    path: "{{ item.where }}"
+    state: directory
+  loop: "{{ nfs_mounts_mounts }}"
+  when: not item.where is ansible.builtin.mount
+
+- name: Create systemd mount units
+  ansible.builtin.template:
+    src: nfs.mount.j2
+    dest: "/etc/systemd/system/{{ (item.where[1:] | replace('/', '-')) }}.mount"
+    mode: '0644'
+  loop: "{{ nfs_mounts_mounts }}"
+  notify: reload-systemd
+
+- name: Create systemd automount units
+  ansible.builtin.template:
+    src: nfs.automount.j2
+    dest: "/etc/systemd/system/{{ (item.where[1:] | replace('/', '-')) }}.automount"
+    mode: '0644'
+  loop: "{{ nfs_mounts_mounts }}"
+  notify: reload-systemd
+
+- name: Enable and start nfs automounts
+  ansible.builtin.systemd_service:
+    name: "{{ (item.where[1:] | replace('/', '-')) }}.automount"
+    enabled: yes
+    state: started
+    daemon_reload: yes
+  loop: "{{ nfs_mounts_mounts }}"
+
+- name: Trigger mounts by accessing directories
+  ansible.builtin.find:
+    paths: "{{ item.where }}"
+    recurse: no
+  loop: "{{ nfs_mounts_mounts }}"
+  register: _mount_trigger
+
+- name: Verify nfs mounts are active
+  ansible.builtin.systemd_service:
+    name: "{{ (item.where[1:] | replace('/', '-')) }}.mount"
+  loop: "{{ nfs_mounts_mounts }}"
+  register: _mount_status
+  failed_when: _mount_status.status.ActiveState != 'active'
+  changed_when: false

@@ -1,0 +1,12 @@
+---
+- name: (Handler) Systemd reload-system
+  ansible.builtin.systemd_service:
+    daemon_reload: yes
+  listen: reload-systemd
+
+- name: (Handler) Restart nfs automounts
+  ansible.builtin.systemd_service:
+    name: "{{ (item.where[1:] | replace('/', '-')) }}.automount"
+    state: restarted
+  loop: "{{ nfs_mounts_mounts }}"
+  listen: restart-nfs-automounts

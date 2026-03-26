@@ -1,0 +1,14 @@
+{{ ansible_managed | comment }}
+
+[Unit]
+Description=SysBranch mount
+Requires=network-online.target
+
+[Mount]
+What=eth.vast.chpc.utah.edu:/sys/uufs/chpc.utah.edu/sys
+Where=/uufs/chpc.utah.edu/sys
+Type=nfs
+Options=nolock,nfsvers=3
+
+[Install]
+WantedBy=multi-user.target

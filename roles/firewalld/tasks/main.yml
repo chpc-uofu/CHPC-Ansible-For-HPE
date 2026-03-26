@@ -1,0 +1,59 @@
+---
+
+- name: Ensure firewalld package is installed
+  ansible.builtin.package:
+    name: firewalld
+    state: present
+
+- name: Ensure firewalld configuration directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+  loop:
+    - /etc/firewalld/services
+    - /etc/firewalld/zones
+
+- name: Apply custom firewalld service definitions
+  ansible.builtin.copy:
+    src: "services/{{ item }}"
+    dest: "/etc/firewalld/services/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - prometheus-node-exporter.xml
+    - supremm.xml
+  notify: reload-firewalld
+
+- name: Apply custom firewalld zone definitions
+  ansible.builtin.copy:
+    src: "zones/{{ item }}"
+    dest: "/etc/firewalld/zones/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - internal.xml
+    - public.xml
+    - trusted.xml
+  notify: reload-firewalld
+
+- name: Apply main firewalld.conf
+  ansible.builtin.copy:
+    src: firewalld.conf
+    dest: /etc/firewalld/firewalld.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart-firewalld
+
+- name: Ensure firewalld service is started and enabled
+  ansible.builtin.systemd_service:
+    name: firewalld.service
+    state: started
+    enabled: yes
+
+

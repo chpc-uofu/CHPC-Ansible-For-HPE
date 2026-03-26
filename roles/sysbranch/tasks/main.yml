@@ -1,0 +1,55 @@
+---
+
+- name: Ensure tcsh package is installed for shell profile support
+  ansible.builtin.package:
+    name: tcsh
+    state: present
+
+- name: Add CHPC environment profile.d scripts (Lmod Shim)
+  ansible.builtin.template:
+    src: "etc/profile.d/{{ item.src }}"
+    dest: "/etc/profile.d/z50-chpc.{{ item.ext }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - { src: 'xxxx-chpc.sh.j2', ext: 'sh' }
+    - { src: 'xxxx-chpc.csh.j2', ext: 'csh' }
+
+- name: Ensure the sysbranch systemd mount file exists
+  ansible.builtin.template:
+    src: "etc/systemd/system/xxxx.mount.j2"
+    dest: "/etc/systemd/system/uufs-chpc.utah.edu-sys.mount"
+    owner: root
+    group: root
+    mode: '0644'
+  notify: systemd-reload-system
+
+- name: Ensure the sysbranch systemd automount file exists
+  ansible.builtin.template:
+    src: "etc/systemd/system/xxxx.automount.j2"
+    dest: "/etc/systemd/system/uufs-chpc.utah.edu-sys.automount"
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart-systemd-automount
+
+- name: Start and enable sysbranch automount
+  ansible.builtin.systemd_service:
+    name: uufs-chpc.utah.edu-sys.automount
+    state: started
+    enabled: yes
+    masked: no
+    daemon_reload: yes
+
+- name: Trigger sysbranch mount by accessing directory
+  ansible.builtin.find:
+    paths: "/uufs/chpc.utah.edu/sys"
+    recurse: no
+
+- name: Verify sysbranch mount is active
+  ansible.builtin.systemd_service:
+    name: uufs-chpc.utah.edu-sys.mount
+  register: _check_mount
+  changed_when: false
+  failed_when: _check_mount.status.ActiveState != 'active'

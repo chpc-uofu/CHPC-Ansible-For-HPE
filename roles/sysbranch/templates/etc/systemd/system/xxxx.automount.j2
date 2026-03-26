@@ -1,0 +1,10 @@
+{{ ansible_managed | comment }}
+
+[Unit]
+Description=Auto-mount the SysBranch.
+
+[Automount]
+Where=/uufs/chpc.utah.edu/sys
+
+[Install]
+WantedBy=multi-user.target

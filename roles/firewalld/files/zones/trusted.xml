@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone target="ACCEPT">
+  <short>Trusted</short>
+  <description>All network connections are accepted.</description>
+  <source address="10.242.128.0/23"/>
+  <source address="10.242.0.0/19"/>
+  <source address="10.242.64.0/19"/>
+  <source address="155.101.26.0/24"/>
+  <source address="155.101.25.0/24"/>
+  <source address="10.242.160.0/22"/>
+  <source address="10.242.164.0/24"/>
+  <source address="155.101.19.171/32"/>
+</zone>

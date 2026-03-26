@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>XDMoD Supremm - Prometheus Exporters</short>
+  <description>Allow access to node_exporter, ipmi_exporter, cgroup_exporter, and dcgm-exporter TCP ports.</description>
+  <port protocol="tcp" port="9100"/>
+  <port protocol="tcp" port="9306"/>
+  <port protocol="tcp" port="9290"/>
+  <port protocol="tcp" port="9400"/>
+</service>

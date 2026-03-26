@@ -1,0 +1,14 @@
+[Unit]
+Description=Bind mount Slurm aarch64 binary over std
+After=uufs-granite-sys.mount
+Requires=uufs-granite-sys.mount
+Before=slurmd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount --bind /uufs/granite/sys/installdir/slurm/std.aarch64 /uufs/granite/sys/installdir/slurm/std
+ExecStop=/usr/bin/umount -l /uufs/granite/sys/installdir/slurm/std
+
+[Install]
+WantedBy=multi-user.target

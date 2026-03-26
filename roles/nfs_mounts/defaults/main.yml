@@ -1,0 +1,17 @@
+---
+nfs_mounts_mounts:
+  - what: "eth.vast.chpc.utah.edu:/sys/uufs/granite/sys"
+    where: "/uufs/granite/sys"
+    options: "nolock,nfsvers=3,x-systemd.requires=NetworkManager-wait-online.service,x-systemd.after=network.service"
+  - what: "ucgdscratch.ipoib.wasatch.peaks:/scratch/ucgd/serial"
+    where: "/scratch/ucgd/serial"
+    options: "nolock,nfsvers=3,x-systemd.requires=NetworkManager-wait-online.service,x-systemd.after=network.service"
+  - what: "scratch-nfs1.int.chpc.utah.edu:/scratch/general/nfs1"
+    where: "/scratch/general/nfs1"
+    options: "nolock,nfsvers=3,x-systemd.requires=NetworkManager-wait-online.service,x-systemd.after=network.service"
+  - what: "eth.vast.chpc.utah.edu:/scratch"
+    where: "/scratch/general/vast"
+    options: "nolock,nfsvers=3,x-systemd.requires=NetworkManager-wait-online.service,x-systemd.after=network.service"
+  - what: "eth.raigevast.int.chpc.utah.edu:/scratch"
+    where: "/scratch/rai/vast1"
+    options: "nolock,nfsvers=3,nconnect=8,x-systemd.requires=NetworkManager-wait-online.service,x-systemd.after=network.service"

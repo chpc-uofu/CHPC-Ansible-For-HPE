@@ -1,0 +1,147 @@
+---
+- name: Ensure local slurm config directory exists
+  ansible.builtin.file:
+    path: /etc/slurm
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  tags: [slurm, config]
+
+- name: Deploy local cgroup.conf for V2
+  ansible.builtin.template:
+    src: cgroup.conf.j2
+    dest: /etc/slurm/cgroup.conf
+    owner: root
+    group: root
+    mode: '0644'
+  tags: [slurm, config]
+
+- name: Create systemd service for Slurm binary bind mount
+  ansible.builtin.template:
+    src: slurm-bindmount.service.j2
+    dest: /etc/systemd/system/slurm-bindmount.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: reload-systemd
+  tags: [slurm, bind_mount]
+
+- name: Create systemd service for Slurm cgroup bind mount
+  ansible.builtin.template:
+    src: slurm-cgroup-bindmount.service.j2
+    dest: /etc/systemd/system/slurm-cgroup-bindmount.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: reload-systemd
+  tags: [slurm, bind_mount]
+
+- name: Enable and start Slurm bind mount services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: yes
+    state: started
+    daemon_reload: yes
+  loop:
+    - slurm-bindmount.service
+    - slurm-cgroup-bindmount.service
+  tags: [slurm, bind_mount]
+
+- name: Deploy slurmd systemd unit file
+  ansible.builtin.copy:
+    src: slurmd.service
+    dest: /etc/systemd/system/slurmd.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: reload-systemd
+  tags: [slurm, slurmd]
+
+- name: Make install pam_slurm_adopt
+  ansible.builtin.command:
+    cmd: make install
+    chdir: /uufs/granite/sys/builddir/slurm/24.11.5-aarch64/contribs/pam_slurm_adopt
+    creates: /lib64/security/pam_slurm_adopt.so
+  tags: [slurm, pam_slurm_adopt]
+
+- name: Install munge package
+  ansible.builtin.dnf:
+    name: munge
+    state: present
+  tags: [slurm, munge]
+
+- name: Deploy munge.key
+  ansible.builtin.copy:
+    src: munge.key
+    dest: /etc/munge/munge.key
+    owner: munge
+    group: munge
+    mode: '0400'
+  notify: restart-munge
+  tags: [slurm, munge]
+
+- name: Ensure munge service is started
+  ansible.builtin.service:
+    name: munge
+    state: started
+    enabled: yes
+  tags: [slurm, munge]
+
+- name: Ensure slurmd service is enabled
+  ansible.builtin.service:
+    name: slurmd
+    enabled: yes
+  tags: [slurm, slurmd]
+
+- name: Deploy /etc/pam.d/slurm
+  ansible.builtin.copy:
+    src: pam_slurm
+    dest: /etc/pam.d/slurm
+    owner: root
+    group: root
+    mode: '0644'
+  tags: [slurm, pam_slurm]
+
+- name: Check if custom authselect profile exists
+  ansible.builtin.stat:
+    path: /etc/authselect/custom/sssd-slurm/README
+  register: _authselect_profile_check
+  tags: [slurm, pam_slurm]
+
+- name: Create custom authselect profile based on sssd
+  ansible.builtin.command:
+    cmd: authselect create-profile sssd-slurm -b sssd
+  when: not _authselect_profile_check.stat.exists
+  tags: [slurm, pam_slurm]
+
+- name: Deploy authselect custom profile templates
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/authselect/custom/sssd-slurm/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - system-auth
+    - password-auth
+    - REQUIREMENTS
+  register: _authselect_templates
+  tags: [slurm, pam_slurm]
+
+- name: Check current authselect profile (slurm)
+  ansible.builtin.command: /usr/bin/authselect current
+  register: _authselect_current_slurm
+  changed_when: false
+  failed_when: false
+  tags: [slurm, pam_slurm]
+
+- name: Select custom authselect profile
+  ansible.builtin.command:
+    cmd: authselect select custom/sssd-slurm with-pamaccess without-nullok --force
+  when: >
+    "custom/sssd-slurm" not in _authselect_current_slurm.stdout or
+    "with-pamaccess" not in _authselect_current_slurm.stdout or
+    "without-nullok" not in _authselect_current_slurm.stdout or
+    _authselect_templates.changed
+  tags: [slurm, pam_slurm]

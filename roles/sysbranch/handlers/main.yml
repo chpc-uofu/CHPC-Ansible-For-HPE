@@ -1,0 +1,12 @@
+---
+
+- name: (Handler) Systemd reload-system
+  ansible.builtin.systemd_service:
+    daemon_reload: yes
+  listen: systemd-reload-system
+
+- name: (Handler) Restart sysbranch automount
+  ansible.builtin.systemd_service:
+    name: uufs-chpc.utah.edu-sys.automount
+    state: restarted
+  listen: restart-systemd-automount
